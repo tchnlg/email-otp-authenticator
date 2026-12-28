@@ -29,6 +29,7 @@ jobs:
           - keycloak-26.6.4
           - keycloak-26.5.7
           - keycloak-26.4.7
+          - keycloak-26.3.3
           - keycloak-26.3.5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

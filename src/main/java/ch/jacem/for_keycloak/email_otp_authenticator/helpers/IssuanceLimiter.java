@@ -59,7 +59,20 @@ public final class IssuanceLimiter {
             throw new IllegalArgumentException("Issuance limit is not enabled");
         }
 
-        String keyPrefix = ISSUANCE_KEY_PREFIX + realm.getId() + ":" + user.getId() + ":";
+        return tryAcquireForKey(store, realm.getId() + ":" + user.getId(), limit, windowSeconds);
+    }
+
+    /**
+     * Try to claim an issuance slot for an arbitrary subject key (an email
+     * address or a client IP, already hashed by the caller). Used when the
+     * code is emailed to an address that may not have an account yet.
+     */
+    public static String tryAcquireForKey(SingleUseObjectProvider store, String subjectKey, int limit, int windowSeconds) {
+        if (!isEnabled(limit, windowSeconds)) {
+            throw new IllegalArgumentException("Issuance limit is not enabled");
+        }
+
+        String keyPrefix = ISSUANCE_KEY_PREFIX + subjectKey + ":";
         int slots = Math.min(limit, MAX_LIMIT);
         for (int slot = 0; slot < slots; slot++) {
             String key = keyPrefix + slot;

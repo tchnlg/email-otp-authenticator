@@ -7,6 +7,7 @@ import org.jboss.logging.Logger;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.models.AuthenticatorConfigModel;
 
+import ch.jacem.for_keycloak.email_otp_authenticator.EmailOtpPasswordlessFormAuthenticatorFactory;
 import ch.jacem.for_keycloak.email_otp_authenticator.EmailOTPFormAuthenticatorFactory;
 
 public class ConfigHelper {
@@ -38,6 +39,42 @@ public class ConfigHelper {
 
     public static boolean getNegateRole(AuthenticationFlowContext context) {
         return ConfigHelper.getNegateRole(context.getAuthenticatorConfig());
+    }
+
+    public static boolean isProfileUpdateRequired(AuthenticatorConfigModel config) {
+        return ConfigHelper.getConfigBooleanValue(
+            config,
+            EmailOtpPasswordlessFormAuthenticatorFactory.SETTINGS_KEY_REQUIRE_PROFILE_UPDATE,
+            EmailOtpPasswordlessFormAuthenticatorFactory.SETTINGS_DEFAULT_VALUE_REQUIRE_PROFILE_UPDATE
+        );
+    }
+
+    public static boolean isProfileUpdateRequired(AuthenticationFlowContext context) {
+        return ConfigHelper.isProfileUpdateRequired(context.getAuthenticatorConfig());
+    }
+
+    public static int getIpIssuanceLimit(AuthenticatorConfigModel config) {
+        return ConfigHelper.getConfigIntValue(
+            config,
+            EmailOtpPasswordlessFormAuthenticatorFactory.SETTINGS_KEY_IP_ISSUANCE_LIMIT,
+            EmailOtpPasswordlessFormAuthenticatorFactory.SETTINGS_DEFAULT_VALUE_IP_ISSUANCE_LIMIT
+        );
+    }
+
+    public static int getIpIssuanceLimit(AuthenticationFlowContext context) {
+        return ConfigHelper.getIpIssuanceLimit(context.getAuthenticatorConfig());
+    }
+
+    public static int getIpIssuanceWindowSeconds(AuthenticatorConfigModel config) {
+        return ConfigHelper.getConfigIntValue(
+            config,
+            EmailOtpPasswordlessFormAuthenticatorFactory.SETTINGS_KEY_IP_ISSUANCE_WINDOW,
+            EmailOtpPasswordlessFormAuthenticatorFactory.SETTINGS_DEFAULT_VALUE_IP_ISSUANCE_WINDOW
+        );
+    }
+
+    public static int getIpIssuanceWindowSeconds(AuthenticationFlowContext context) {
+        return ConfigHelper.getIpIssuanceWindowSeconds(context.getAuthenticatorConfig());
     }
 
     public static int getOtpLifetime(AuthenticatorConfigModel config) {

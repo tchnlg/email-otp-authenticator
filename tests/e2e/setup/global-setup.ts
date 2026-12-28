@@ -22,6 +22,8 @@ export default async function globalSetup() {
     await setupI18nRealm();
     await setupBruteForceRealm();
     await setupIssuanceLimitsRealm();
+    await setupPasswordlessRealm();
+    await setupPasswordlessIpLimitRealm();
   } finally {
     await closeBrowser();
   }
@@ -766,6 +768,93 @@ async function setupIssuanceLimitsFlow(realmName: string) {
     'issuance-limit': String(ISSUANCE_LIMIT),  // 3 codes per window
     'issuance-limit-window': '600',  // 10 minutes
   });
+
+  await keycloakAdmin.bindBrowserFlow(realmName, flowAlias);
+}
+
+async function setupPasswordlessRealm() {
+  const realmName = 'test-passwordless';
+
+  if (await keycloakAdmin.realmExists(realmName)) {
+    await keycloakAdmin.deleteRealm(realmName);
+  }
+
+  await keycloakAdmin.createRealm(realmName);
+  await keycloakAdmin.configureSmtp(realmName);
+  await keycloakAdmin.createTestClient(realmName);
+  // createRealm() registers no required actions; UPDATE_PROFILE must exist for auto-created users
+  await keycloakAdmin.enableRequiredAction(realmName, 'UPDATE_PROFILE');
+
+  await keycloakAdmin.createUser(
+    realmName,
+    'existing-user',
+    'existing-user@test.local',
+    TEST_PASSWORD
+  );
+
+  await setupPasswordlessFlow(realmName, 'browser-passwordless', {
+    'code-alphabet': '23456789ABCDEFGHJKLMNPQRSTUVWXYZ',
+    'code-length': '6',
+    'code-lifetime': '600',
+    'ip-issuance-limit': '0',
+    'issuance-limit': '0',
+    'resend-cooldown': '0',
+  });
+}
+
+async function setupPasswordlessIpLimitRealm() {
+  const realmName = 'test-passwordless-ip-limit';
+
+  if (await keycloakAdmin.realmExists(realmName)) {
+    await keycloakAdmin.deleteRealm(realmName);
+  }
+
+  await keycloakAdmin.createRealm(realmName);
+  await keycloakAdmin.configureSmtp(realmName);
+  await keycloakAdmin.createTestClient(realmName);
+
+  await setupPasswordlessFlow(realmName, 'browser-passwordless', {
+    'code-alphabet': '23456789ABCDEFGHJKLMNPQRSTUVWXYZ',
+    'code-length': '6',
+    'code-lifetime': '600',
+    'ip-issuance-limit': '2',
+    'ip-issuance-window': '600',
+    'issuance-limit': '0',
+    'resend-cooldown': '0',
+  });
+}
+
+async function setupPasswordlessFlow(
+  realmName: string,
+  flowAlias: string,
+  authenticatorConfig: Record<string, string>
+) {
+  await keycloakAdmin.deleteAuthenticationFlow(realmName, flowAlias);
+  await keycloakAdmin.createAuthenticationFlow(realmName, flowAlias, 'basic-flow');
+
+  const cookieExecId = await keycloakAdmin.addAuthenticationExecution(
+    realmName,
+    flowAlias,
+    'auth-cookie'
+  );
+  await keycloakAdmin.updateAuthenticationExecution(realmName, flowAlias, cookieExecId, 'ALTERNATIVE');
+
+  const formsSubflowId = await keycloakAdmin.addAuthenticationSubFlow(
+    realmName,
+    flowAlias,
+    'passwordless-forms',
+    'basic-flow'
+  );
+  await keycloakAdmin.updateAuthenticationExecution(realmName, flowAlias, formsSubflowId, 'ALTERNATIVE');
+
+  const passwordlessExecId = await keycloakAdmin.addAuthenticationExecution(
+    realmName,
+    'passwordless-forms',
+    'email-otp-passwordless-form'
+  );
+  await keycloakAdmin.updateAuthenticationExecution(realmName, 'passwordless-forms', passwordlessExecId, 'REQUIRED');
+
+  await keycloakAdmin.createAuthenticatorConfig(realmName, passwordlessExecId, 'email-otp-passwordless-config', authenticatorConfig);
 
   await keycloakAdmin.bindBrowserFlow(realmName, flowAlias);
 }

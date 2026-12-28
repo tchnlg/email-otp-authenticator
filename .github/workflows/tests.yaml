@@ -49,6 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         keycloak_version:
+          - '26.3.3'
           - '26.3.5'
           - '26.4.7'
           - '26.5.7'

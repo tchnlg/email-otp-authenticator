@@ -151,6 +151,10 @@
             <properties><keycloak.version>26.4.7</keycloak.version></properties>
         </profile>
         <profile>
+            <id>keycloak-26.3.3</id>
+            <properties><keycloak.version>26.3.3</keycloak.version></properties>
+        </profile>
+        <profile>
             <id>keycloak-26.3.5</id>
             <properties><keycloak.version>26.3.5</keycloak.version></properties>
         </profile>
